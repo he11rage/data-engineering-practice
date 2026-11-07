@@ -1,0 +1,12 @@
+.git
+.gitignore
+infrastructure/.env
+diagnostics
+dist
+data/input
+**/__pycache__
+**/*.pyc
+Дополнительные материалы
+архив
+контекст
+инструкции

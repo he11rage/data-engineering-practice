@@ -1,0 +1,12 @@
+name: course_analytics
+version: 1.0.0
+config-version: 2
+
+profile: course_clickhouse
+
+model-paths: ["models"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  course_analytics:
+    +materialized: table

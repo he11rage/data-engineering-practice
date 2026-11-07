@@ -1,0 +1,229 @@
+name: data-engineering-course
+
+x-airflow-common: &airflow-common
+  image: ${AIRFLOW_IMAGE_NAME:-course-airflow:3.3.1}
+  build:
+    context: ..
+    dockerfile: infrastructure/images/airflow/Dockerfile
+  env_file:
+    - .env
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-airflow}:${POSTGRES_PASSWORD:-airflow}@postgres:5432/${POSTGRES_DB:-airflow}
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    SPARK_IMAGE_NAME: ${SPARK_IMAGE_NAME:-course-spark:3.5.5}
+    SPARK_CORE_VOLUME: ${SPARK_CORE_VOLUME:-data-engineering-course-spark-core-data}
+    COURSE_NETWORK: ${COURSE_NETWORK:-data-engineering-course}
+    COURSE_HOST_ROOT: ${COURSE_HOST_ROOT:?Запускайте Compose через scripts/*.ps1 или задайте абсолютный COURSE_HOST_ROOT}
+    CORE_INPUT_PATH: ${CORE_INPUT_PATH:-/opt/course/input/customer.parquet}
+    CORE_OUTPUT_PATH: ${CORE_OUTPUT_PATH:-/opt/course/output/customer}
+  user: "${AIRFLOW_UID:-50000}:0"
+  volumes:
+    - ../dags:/opt/airflow/dags:ro
+    - airflow_logs:/opt/airflow/logs
+  networks:
+    - course-network
+  depends_on: &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+    clickhouse:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airflow}
+      POSTGRES_DB: ${POSTGRES_DB:-airflow}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - course-network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3.30.9
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-analytics}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-course}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-course_password}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      S3_CRU_KEY: ${S3_CRU_KEY}
+      S3_CRU_SECRET_KEY: ${S3_CRU_SECRET_KEY}
+      S3_CRU_DEFAULT_REGION_NAME: ${S3_CRU_DEFAULT_REGION_NAME}
+      S3_CRU_ENDPOINT: ${S3_CRU_ENDPOINT}
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+      - ./clickhouse/config.d/s3-cloudru.xml:/etc/clickhouse-server/config.d/s3-cloudru.xml:ro
+      - ./clickhouse/users.d/s3-cloudru.xml:/etc/clickhouse-server/users.d/s3-cloudru.xml:ro
+      - ./clickhouse/s3_test.sql:/opt/course/s3_test.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - clickhouse-client --user "$${CLICKHOUSE_USER}" --password "$${CLICKHOUSE_PASSWORD}" --query "SELECT 1"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - course-network
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/logs
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs
+        exec /entrypoint airflow version
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-airflow}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
+    user: "0:0"
+    restart: "no"
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    volumes:
+      - ../dags:/opt/airflow/dags:ro
+      - airflow_logs:/opt/airflow/logs
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\""]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --hostname \"$${HOSTNAME}\""]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  dbt:
+    image: ${DBT_IMAGE_NAME:-course-dbt:1.10.2}
+    build:
+      context: ..
+      dockerfile: infrastructure/images/dbt/Dockerfile
+    env_file:
+      - .env
+    environment:
+      DBT_PROFILES_DIR: /usr/app/dbt
+      DBT_CLICKHOUSE_HOST: clickhouse
+      DBT_CLICKHOUSE_PORT: "8123"
+      DBT_CLICKHOUSE_DB: ${CLICKHOUSE_DB:-analytics}
+      DBT_CLICKHOUSE_USER: ${CLICKHOUSE_USER:-course}
+      DBT_CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-course_password}
+      DBT_LOG_PATH: /tmp/dbt/logs
+      DBT_TARGET_PATH: /tmp/dbt/target
+    command: ["--version"]
+    profiles:
+      - tools
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    networks:
+      - course-network
+    volumes:
+      - type: bind
+        source: ../projects/dbt
+        target: /usr/app/dbt
+        read_only: true
+        bind:
+          create_host_path: false
+
+  spark:
+    image: ${SPARK_IMAGE_NAME:-course-spark:3.5.5}
+    build:
+      context: ..
+      dockerfile: infrastructure/images/spark/Dockerfile
+    command: ["/opt/spark/bin/spark-submit", "--version"]
+    profiles:
+      - tools
+    volumes:
+      - spark_core_data:/opt/course/output
+      - type: bind
+        source: ../projects/spark
+        target: /opt/course/jobs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../data/input
+        target: /opt/course/input
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - course-network
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  clickhouse_logs:
+  airflow_logs:
+  spark_core_data:
+    name: ${SPARK_CORE_VOLUME:-data-engineering-course-spark-core-data}
+
+networks:
+  course-network:
+    name: data-engineering-course
+    driver: bridge

@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: course_healthcheck
+    description: Тестовая таблица, подтверждающая работу dbt с ClickHouse.
+    columns:
+      - name: number
+        description: Число от 0 до 4.
+        data_tests:
+          - not_null
+          - unique
+      - name: label
+        description: Текстовая метка строки.
+        data_tests:
+          - not_null

@@ -1,0 +1,15 @@
+<clickhouse>
+    <named_collections>
+        <cloudru_s3>
+            <access_key_id from_env="S3_CRU_KEY" />
+            <secret_access_key from_env="S3_CRU_SECRET_KEY" />
+            <format>Parquet</format>
+        </cloudru_s3>
+    </named_collections>
+    <s3>
+        <cloudru>
+            <endpoint from_env="S3_CRU_ENDPOINT" />
+            <region from_env="S3_CRU_DEFAULT_REGION_NAME" />
+        </cloudru>
+    </s3>
+</clickhouse>
