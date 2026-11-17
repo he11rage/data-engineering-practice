@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: rental_sales
+    description: Широкая витрина платежей, аренды, экземпляра и фильма.
+    columns:
+      - name: PaymentId
+        description: Гранулярность витрины — одна строка на платёж.
+        data_tests:
+          - not_null
+          - unique
+      - name: PaymentDate
+        description: Дата платежа и основа для ограничения пересчитываемого периода.
+        data_tests:
+          - not_null
+      - name: Amount
+        description: Сумма платежа.
+        data_tests:
+          - not_null
+      - name: RentalId
+        description: Аренда; NULL допустим для пяти платежей исходного набора.
+      - name: InventoryId
+        description: Экземпляр фильма, найденный через аренду.
+      - name: StoreId
+        description: Магазин экземпляра.
+      - name: FilmId
+        description: Фильм экземпляра.
+      - name: Title
+        description: Название фильма.
+      - name: Rating
+        description: Возрастной рейтинг фильма.

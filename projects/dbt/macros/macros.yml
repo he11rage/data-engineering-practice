@@ -1,0 +1,9 @@
+version: 2
+
+macros:
+  - name: recalculation_window
+    description: Формирует SQL-предикат полного диапазона партиций для частичного пересчёта.
+    arguments:
+      - name: column_name
+        type: column
+        description: Дата, по которой исходные строки ограничиваются полуоткрытым интервалом.

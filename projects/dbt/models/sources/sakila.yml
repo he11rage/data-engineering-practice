@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: lake
+    description: Core-слой Sakila в Cloud.ru S3, подключённый к ClickHouse через DeltaLake Engine.
+    schema: lake
+    tables:
+      - name: payment
+        description: Платежи клиентов.
+      - name: rental
+        description: Факты аренды инвентаря.
+      - name: inventory
+        description: Экземпляры фильмов в магазинах.
+      - name: film
+        description: Справочник фильмов.

@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_payment
+    description: Платежи Core-слоя без изменения гранулярности — одна строка на платёж.
+    columns:
+      - name: PaymentId
+        description: Идентификатор платежа.
+        data_tests:
+          - not_null
+          - unique
+      - name: PaymentDate
+        description: Дата платежа.
+        data_tests:
+          - not_null
+      - name: Amount
+        description: Сумма платежа.
+        data_tests:
+          - not_null
