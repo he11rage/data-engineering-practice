@@ -43,6 +43,7 @@ def make_spark_task(
     retries: int,
     execution_timeout: pendulum.Duration,
     extra_submit_arguments: list[str] | None = None,
+    outlets=None,
 ) -> DockerOperator:
     """Создаёт Spark-задачу; cpus задаёт shares и число локальных потоков."""
     # DockerOperator преобразует cpus в относительные CPU shares, поэтому
@@ -75,5 +76,6 @@ def make_spark_task(
         retries=retries,
         retry_delay=pendulum.duration(minutes=1),
         execution_timeout=execution_timeout,
+        outlets=outlets or [],
     )
 

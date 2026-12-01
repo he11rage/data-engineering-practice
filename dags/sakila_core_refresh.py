@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import pendulum
-
-from airflow.sdk import CronDataIntervalTimetable, DAG, task
-
+from airflow.sdk import DAG, CronDataIntervalTimetable, task
+from common.course_assets import SAKILA_CORE_VERIFIED, core_table_asset
 from common.make_spark_task import make_spark_task
-
 
 RAW_CORE_TABLES = [
     "actor",
@@ -37,6 +35,11 @@ CORE_RESOURCES = {
     "inventory": (1.0, "2g", "1g"),
     "rental": (1.5, "3g", "2g"),
     "payment": (1.5, "3g", "2g"),
+}
+
+CORE_TABLE_ASSETS = {
+    table_name: core_table_asset(table_name)
+    for table_name in ALL_CORE_TABLES
 }
 
 
@@ -93,6 +96,7 @@ with DAG(
             mem_limit=mem_limit,
             retries=1,
             execution_timeout=pendulum.duration(minutes=20),
+            outlets=[CORE_TABLE_ASSETS[table_name]],
         )
 
     core_validate = make_spark_task(
@@ -103,6 +107,7 @@ with DAG(
         mem_limit="3g",
         retries=0,
         execution_timeout=pendulum.duration(minutes=20),
+        outlets=[SAKILA_CORE_VERIFIED]
     )
     success_log = log_core_refresh_success()
     failure_log = log_core_refresh_failure()

@@ -3,11 +3,9 @@ from __future__ import annotations
 import os
 
 import pendulum
-
-from airflow.sdk import CronDataIntervalTimetable, DAG, get_current_context, task
-
+from airflow.sdk import DAG, CronDataIntervalTimetable, get_current_context, task
+from common.course_assets import core_table_asset
 from common.make_dbt_task import make_dbt_task
-
 
 DATAMART_DAG_ID = os.getenv("DATAMART_RENTAL_SALES_DAG_ID", "datamart_rental_sales")
 
@@ -16,20 +14,21 @@ PIPELINE_SCHEDULE = CronDataIntervalTimetable(
     timezone="Asia/Yekaterinburg",
 ) # Ежедневно в 5:00 по Екатеринбургу, чтобы витрина была готова к началу рабочего дня. Интервал [03:00 предыдущего дня, 03:00 текущего дня)
 
-@task
-def show_processing_interval() -> None:
-    """Показывает порцию, назначенную текущему DAG Run."""
-    context = get_current_context()
-    interval_start = context.get("data_interval_start")
-    interval_end = context.get("data_interval_end")
+CONSUMER_TABLES = ['payment', 'rental', 'inventory', 'film']
+CONSUMER_ASSETS = [
+    core_table_asset(table_name) 
+    for table_name in CONSUMER_TABLES
+    ]
 
-    if interval_start is None or interval_end is None:
-        print("Ручной запуск не получил временной интервал.")
+@task(inlets=CONSUMER_ASSETS)
+def show_processing_interval(triggering_asset_events=None) -> None:
+    if not triggering_asset_events:
+        print("Ручной запуск не содержит Asset Events")
         return
 
-    print(f"Начало интервала: {interval_start}")
-    print(f"Конец интервала: {interval_end}")
-    print("Конечная граница не входит в обрабатываемый интервал.")
+    for asset, events in triggering_asset_events.items():
+        print(asset.uri, len(events))
+
 
 
 @task
@@ -77,7 +76,7 @@ with DAG(
     dag_id=DATAMART_DAG_ID,
     description="По расписанию строит и проверяет аналитическую витрину Sakila.",
     start_date=pendulum.datetime(2026, 1, 1, tz="Asia/Yekaterinburg"),
-    schedule=PIPELINE_SCHEDULE,
+    schedule=CONSUMER_ASSETS,
     catchup=False, # False потому что витрина не зависит от предыдущих запусков и строится полностью заново
     max_active_runs=1, # 1 чтобы одновременные запуски не мешали друг другу, так как витрина строится полностью заново
     tags=["course", "dbt", "clickhouse"],

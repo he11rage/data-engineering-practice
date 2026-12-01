@@ -54,7 +54,7 @@ def build_core(spark: SparkSession, source: DataFrame) -> DataFrame:
     )
     
     df = df.select([F.col(field.name).cast(field.dataType) for field in ddl_schema])
-    
+    raise RuntimeError("Test Error")
     return df
 
 
