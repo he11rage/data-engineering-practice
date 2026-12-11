@@ -1,0 +1,895 @@
+{
+  "alerts": [],
+  "checked_at": "2026-12-03T12:53:13.611061+00:00",
+  "components": {
+    "dag_processor": "healthy",
+    "metadatabase": "healthy",
+    "scheduler": "healthy"
+  },
+  "dags": [
+    {
+      "alerts": [
+        {
+          "code": "data_stale"
+        },
+        {
+          "code": "recent_run_failed",
+          "count": 2
+        }
+      ],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "analytics_delta_versions",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "manual__2026-11-07T17:16:48.441896+00:00",
+        "duration_minutes": 0.6,
+        "end_date": "2026-11-07T17:17:25.830444Z",
+        "start_date": "2026-11-07T17:16:48.501809Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 37175.8,
+        "dag_run_id": "manual__2026-11-07T17:16:48.441896+00:00",
+        "end_date": "2026-11-07T17:17:25.830444Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [
+        {
+          "dag_run_id": "manual__2026-11-07T17:15:04.729164+00:00",
+          "duration_minutes": 0.6,
+          "end_date": "2026-11-07T17:15:40.475149Z",
+          "problem_task_ids": [
+            "analytics_delta_versions"
+          ],
+          "problem_tasks": [
+            {
+              "duration_minutes": 0.6,
+              "state": "failed",
+              "task_id": "analytics_delta_versions",
+              "try_number": 1
+            }
+          ],
+          "run_after": "2026-11-07T17:15:04.729164Z",
+          "start_date": "2026-11-07T17:15:04.807043Z",
+          "state": "failed"
+        },
+        {
+          "dag_run_id": "manual__2026-11-07T17:12:57.401955+00:00",
+          "duration_minutes": 0.6,
+          "end_date": "2026-11-07T17:13:31.923390Z",
+          "problem_task_ids": [
+            "analytics_delta_versions"
+          ],
+          "problem_tasks": [
+            {
+              "duration_minutes": 0.5,
+              "state": "failed",
+              "task_id": "analytics_delta_versions",
+              "try_number": 1
+            }
+          ],
+          "run_after": "2026-11-07T17:12:57.401955Z",
+          "start_date": "2026-11-07T17:12:58.451780Z",
+          "state": "failed"
+        }
+      ],
+      "recent_runs": [
+        {
+          "dag_run_id": "manual__2026-11-07T17:16:48.441896+00:00",
+          "duration_minutes": 0.6,
+          "end_date": "2026-11-07T17:17:25.830444Z",
+          "run_after": "2026-11-07T17:16:48.441896Z",
+          "start_date": "2026-11-07T17:16:48.501809Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "manual__2026-11-07T17:15:04.729164+00:00",
+          "duration_minutes": 0.6,
+          "end_date": "2026-11-07T17:15:40.475149Z",
+          "run_after": "2026-11-07T17:15:04.729164Z",
+          "start_date": "2026-11-07T17:15:04.807043Z",
+          "state": "failed"
+        },
+        {
+          "dag_run_id": "manual__2026-11-07T17:12:57.401955+00:00",
+          "duration_minutes": 0.6,
+          "end_date": "2026-11-07T17:13:31.923390Z",
+          "run_after": "2026-11-07T17:12:57.401955Z",
+          "start_date": "2026-11-07T17:12:58.451780Z",
+          "state": "failed"
+        },
+        {
+          "dag_run_id": "manual__2026-11-05T14:40:23.884194+00:00",
+          "duration_minutes": 1.0,
+          "end_date": "2026-11-05T14:41:22.244515Z",
+          "run_after": "2026-11-05T14:40:23.884194Z",
+          "start_date": "2026-11-05T14:40:24.648228Z",
+          "state": "success"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "course",
+        "delta",
+        "history",
+        "spark"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.6,
+          "state": "success",
+          "task_id": "analytics_delta_versions",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": null
+    },
+    {
+      "alerts": [
+        {
+          "code": "recent_run_failed",
+          "count": 1
+        }
+      ],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "sakila_core_refresh",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "scheduled__2026-12-02T23:00:00+00:00",
+        "duration_minutes": null,
+        "end_date": null,
+        "start_date": "2026-12-03T12:51:16.098510Z",
+        "state": "running"
+      },
+      "latest_successful_run": {
+        "age_minutes": 2.0,
+        "dag_run_id": "scheduled__2026-12-01T23:00:00+00:00",
+        "end_date": "2026-12-03T12:51:15.375601Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [
+        {
+          "dag_run_id": "scheduled__2026-11-25T23:00:00+00:00",
+          "duration_minutes": 7.2,
+          "end_date": "2026-11-26T11:49:21.279370Z",
+          "problem_task_ids": [
+            "core_film",
+            "core_validate",
+            "log_core_refresh_failure",
+            "log_core_refresh_success"
+          ],
+          "problem_tasks": [
+            {
+              "duration_minutes": 0.3,
+              "state": "failed",
+              "task_id": "core_film",
+              "try_number": 2
+            },
+            {
+              "duration_minutes": 0.0,
+              "state": "upstream_failed",
+              "task_id": "core_validate",
+              "try_number": 0
+            },
+            {
+              "duration_minutes": 0.0,
+              "state": "failed",
+              "task_id": "log_core_refresh_failure",
+              "try_number": 1
+            },
+            {
+              "duration_minutes": 0.0,
+              "state": "upstream_failed",
+              "task_id": "log_core_refresh_success",
+              "try_number": 0
+            }
+          ],
+          "run_after": "2026-11-25T23:00:00Z",
+          "start_date": "2026-11-26T11:42:11.062266Z",
+          "state": "failed"
+        }
+      ],
+      "recent_runs": [
+        {
+          "dag_run_id": "scheduled__2026-12-02T23:00:00+00:00",
+          "duration_minutes": null,
+          "end_date": null,
+          "run_after": "2026-12-02T23:00:00Z",
+          "start_date": "2026-12-03T12:51:16.098510Z",
+          "state": "running"
+        },
+        {
+          "dag_run_id": "scheduled__2026-12-01T23:00:00+00:00",
+          "duration_minutes": 6.7,
+          "end_date": "2026-12-03T12:51:15.375601Z",
+          "run_after": "2026-12-01T23:00:00Z",
+          "start_date": "2026-12-03T12:44:33.671751Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "scheduled__2026-11-30T23:00:00+00:00",
+          "duration_minutes": 4.1,
+          "end_date": "2026-12-01T13:46:03.416739Z",
+          "run_after": "2026-11-30T23:00:00Z",
+          "start_date": "2026-12-01T13:41:57.810290Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "scheduled__2026-11-26T23:00:00+00:00",
+          "duration_minutes": 4.9,
+          "end_date": "2026-12-01T13:41:56.749422Z",
+          "run_after": "2026-11-26T23:00:00Z",
+          "start_date": "2026-12-01T13:37:01.546603Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "scheduled__2026-11-25T23:00:00+00:00",
+          "duration_minutes": 7.2,
+          "end_date": "2026-11-26T11:49:21.279370Z",
+          "run_after": "2026-11-25T23:00:00Z",
+          "start_date": "2026-11-26T11:42:11.062266Z",
+          "state": "failed"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "core",
+        "course",
+        "scheduled",
+        "spark"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": null,
+          "state": "running",
+          "task_id": "core_actor",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "running",
+          "task_id": "core_address",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "running",
+          "task_id": "core_category",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "running",
+          "task_id": "core_city",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "scheduled",
+          "task_id": "core_country",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.7,
+          "state": "success",
+          "task_id": "core_customer",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "scheduled",
+          "task_id": "core_film",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "scheduled",
+          "task_id": "core_film_actor",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.7,
+          "state": "success",
+          "task_id": "core_inventory",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "scheduled",
+          "task_id": "core_language",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_payment",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.7,
+          "state": "success",
+          "task_id": "core_rental",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "scheduled",
+          "task_id": "core_staff",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": "scheduled",
+          "task_id": "core_store",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": null,
+          "state": null,
+          "task_id": "core_validate",
+          "try_number": 0
+        },
+        {
+          "duration_minutes": null,
+          "state": null,
+          "task_id": "log_core_refresh_failure",
+          "try_number": 0
+        },
+        {
+          "duration_minutes": null,
+          "state": null,
+          "task_id": "log_core_refresh_success",
+          "try_number": 0
+        },
+        {
+          "duration_minutes": 1.4,
+          "state": "success",
+          "task_id": "raw_sakila",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": "0 4 * * *"
+    },
+    {
+      "alerts": [
+        {
+          "code": "data_stale"
+        }
+      ],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "dbt_clickhouse_pipeline",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "practice__dbt_clickhouse_pipeline__20261028T115546569Z",
+        "duration_minutes": 0.2,
+        "end_date": "2026-10-28T11:55:59.924316Z",
+        "start_date": "2026-10-28T11:55:50.783395Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 51897.2,
+        "dag_run_id": "practice__dbt_clickhouse_pipeline__20261028T115546569Z",
+        "end_date": "2026-10-28T11:55:59.924316Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [
+        {
+          "dag_run_id": "practice__dbt_clickhouse_pipeline__20261028T115546569Z",
+          "duration_minutes": 0.2,
+          "end_date": "2026-10-28T11:55:59.924316Z",
+          "run_after": "2026-10-28T11:55:49.925347Z",
+          "start_date": "2026-10-28T11:55:50.783395Z",
+          "state": "success"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "clickhouse",
+        "course",
+        "dbt"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.1,
+          "state": "success",
+          "task_id": "dbt_build",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.1,
+          "state": "success",
+          "task_id": "dbt_debug",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": null
+    },
+    {
+      "alerts": [
+        {
+          "code": "data_stale"
+        }
+      ],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "sakila_lakehouse",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "manual__2026-10-28T15:05:30.888071+00:00",
+        "duration_minutes": 6.1,
+        "end_date": "2026-10-28T15:11:34.325430Z",
+        "start_date": "2026-10-28T15:05:31.202331Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 51701.7,
+        "dag_run_id": "manual__2026-10-28T15:05:30.888071+00:00",
+        "end_date": "2026-10-28T15:11:34.325430Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [
+        {
+          "dag_run_id": "manual__2026-10-28T15:05:30.888071+00:00",
+          "duration_minutes": 6.1,
+          "end_date": "2026-10-28T15:11:34.325430Z",
+          "run_after": "2026-10-28T15:05:30.888071Z",
+          "start_date": "2026-10-28T15:05:31.202331Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "manual__2026-10-28T13:07:17.290041+00:00",
+          "duration_minutes": 4.8,
+          "end_date": "2026-10-28T13:24:13.666973Z",
+          "run_after": "2026-10-28T13:07:17.290041Z",
+          "start_date": "2026-10-28T13:19:27.175894Z",
+          "state": "success"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "course",
+        "delta",
+        "s3",
+        "sakila",
+        "spark"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_actor",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_address",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_category",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_city",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_country",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.2,
+          "state": "success",
+          "task_id": "core_customer",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_film",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_film_actor",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.2,
+          "state": "success",
+          "task_id": "core_inventory",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.2,
+          "state": "success",
+          "task_id": "core_language",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_payment",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_rental",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_staff",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "core_store",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.8,
+          "state": "success",
+          "task_id": "core_validate",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 1.4,
+          "state": "success",
+          "task_id": "raw_sakila",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": null
+    },
+    {
+      "alerts": [
+        {
+          "code": "data_stale"
+        }
+      ],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "spark_customer_core",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "practice__spark_customer_core__20261028T115546569Z",
+        "duration_minutes": 0.3,
+        "end_date": "2026-10-28T11:56:09.412600Z",
+        "start_date": "2026-10-28T11:55:48.669896Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 51897.1,
+        "dag_run_id": "practice__spark_customer_core__20261028T115546569Z",
+        "end_date": "2026-10-28T11:56:09.412600Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [
+        {
+          "dag_run_id": "practice__spark_customer_core__20261028T115546569Z",
+          "duration_minutes": 0.3,
+          "end_date": "2026-10-28T11:56:09.412600Z",
+          "run_after": "2026-10-28T11:55:48.071582Z",
+          "start_date": "2026-10-28T11:55:48.669896Z",
+          "state": "success"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "core",
+        "course",
+        "delta",
+        "spark"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.3,
+          "state": "success",
+          "task_id": "load_customer_core",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": null
+    },
+    {
+      "alerts": [
+        {
+          "code": "data_stale"
+        }
+      ],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "spark_s3_write_test",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "practice__spark_s3_write_test__20261028T115546569Z",
+        "duration_minutes": 0.5,
+        "end_date": "2026-10-28T11:56:19.957972Z",
+        "start_date": "2026-10-28T11:55:52.919262Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 51896.9,
+        "dag_run_id": "practice__spark_s3_write_test__20261028T115546569Z",
+        "end_date": "2026-10-28T11:56:19.957972Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [
+        {
+          "dag_run_id": "practice__spark_s3_write_test__20261028T115546569Z",
+          "duration_minutes": 0.5,
+          "end_date": "2026-10-28T11:56:19.957972Z",
+          "run_after": "2026-10-28T11:55:52.084504Z",
+          "start_date": "2026-10-28T11:55:52.919262Z",
+          "state": "success"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "course",
+        "s3",
+        "spark",
+        "test"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.4,
+          "state": "success",
+          "task_id": "write_s3_test",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": null
+    },
+    {
+      "alerts": [],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "sakila_core_refresh_lightweight",
+      "is_paused": true,
+      "latest_run": null,
+      "latest_successful_run": null,
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [],
+      "status": "ok",
+      "tags": [
+        "core",
+        "course",
+        "lightweight",
+        "scheduled"
+      ],
+      "tasks": [],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": "0 4 * * *"
+    },
+    {
+      "alerts": [],
+      "checked_at": "2026-12-03T12:53:13.611061+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "datamart_rental_sales",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee",
+        "duration_minutes": 0.5,
+        "end_date": "2026-12-03T12:48:13.456206Z",
+        "start_date": "2026-12-03T12:47:42.733298Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 5.0,
+        "dag_run_id": "asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee",
+        "end_date": "2026-12-03T12:48:13.456206Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [
+        {
+          "dag_run_id": "asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee",
+          "duration_minutes": 0.5,
+          "end_date": "2026-12-03T12:48:13.456206Z",
+          "run_after": "2026-12-03T12:47:42.369154Z",
+          "start_date": "2026-12-03T12:47:42.733298Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "asset_triggered__2026-12-01T13:44:26.435733+00:00_uyBAObba",
+          "duration_minutes": 0.4,
+          "end_date": "2026-12-01T13:44:50.422157Z",
+          "run_after": "2026-12-01T13:44:26.435733Z",
+          "start_date": "2026-12-01T13:44:26.649903Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "asset_triggered__2026-12-01T13:40:10.083840+00:00_5Sm6bdUP",
+          "duration_minutes": 0.5,
+          "end_date": "2026-12-01T13:40:38.581760Z",
+          "run_after": "2026-12-01T13:40:10.083840Z",
+          "start_date": "2026-12-01T13:40:10.941443Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "asset_triggered__2026-11-24T09:11:40.751719+00:00_gmDtkwCd",
+          "duration_minutes": 1.2,
+          "end_date": "2026-11-24T09:12:54.779230Z",
+          "run_after": "2026-11-24T09:11:40.751719Z",
+          "start_date": "2026-11-24T09:11:41.960518Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "scheduled__2026-11-24T00:00:00+00:00",
+          "duration_minutes": 0.9,
+          "end_date": "2026-11-24T08:54:49.698391Z",
+          "run_after": "2026-11-24T00:00:00Z",
+          "start_date": "2026-11-24T08:53:57.187983Z",
+          "state": "success"
+        }
+      ],
+      "status": "ok",
+      "tags": [
+        "clickhouse",
+        "course",
+        "dbt"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.1,
+          "state": "success",
+          "task_id": "dbt_debug",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.2,
+          "state": "success",
+          "task_id": "dbt_run",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.1,
+          "state": "success",
+          "task_id": "dbt_test",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.0,
+          "state": "skipped",
+          "task_id": "log_failure_to_external_system",
+          "try_number": 0
+        },
+        {
+          "duration_minutes": 0.0,
+          "state": "success",
+          "task_id": "log_success_to_external_system",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.0,
+          "state": "success",
+          "task_id": "show_processing_interval",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1500,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": "Asset"
+    }
+  ],
+  "status": "alert",
+  "summary": {
+    "dags_with_alerts": 6,
+    "dags_with_recent_failures": 2,
+    "healthy_dags": 1,
+    "paused_dags": 1,
+    "recent_failed_runs": 3,
+    "total_dags": 8
+  },
+  "thresholds": {
+    "freshness_minutes": 1500,
+    "max_runtime_minutes": 60,
+    "recent_run_limit": 5
+  }
+}

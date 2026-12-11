@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Обзор Airflow DAG</title>
+<style>
+:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color-scheme: light; --ink:#17212b; --muted:#667085; --line:#d8dee4; --surface:#fff; --bg:#f3f6f8; --red:#b42318; --green:#167238; --amber:#9a6700; }
+* { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--ink); font-size:16px }
+main { max-width:1280px; margin:auto; padding:28px 20px 56px } header { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; margin-bottom:20px }
+h1 { margin:0 0 6px; font-size:clamp(1.7rem,4vw,2.5rem) } h2 { margin:0 0 14px } h3 { margin:24px 0 10px; font-size:1rem }
+.muted, small { color:var(--muted) } .badge { display:inline-flex; padding:7px 11px; border-radius:999px; font-weight:750; font-size:.86rem; white-space:nowrap }
+.badge.ok,.state.good { background:#d7f5df; color:#126b2d } .badge.failure,.state.bad,.badge.alert { background:#ffe0df; color:#a11b16 } .badge.paused,.state.warn { background:#fff0c2; color:#805500 }
+.section { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:16px; box-shadow:0 4px 18px #1018280a }
+.metric-grid,.component-grid,.meta-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:10px }
+.metric-grid>div,.component-grid>div,.meta-grid>div { border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:5px }
+.metric-grid strong { font-size:1.55rem } .component-grid span,.meta-grid span { color:var(--muted); font-size:.88rem }
+.toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center } input { flex:1 1 260px; min-width:0; padding:11px 13px; border:1px solid var(--line); border-radius:10px; font:inherit; background:white; color:inherit }
+button { border:1px solid var(--line); background:white; color:inherit; border-radius:10px; padding:10px 12px; font:inherit; cursor:pointer } button[aria-pressed="true"] { border-color:#175cd3; background:#eaf2ff; color:#174ea6 }
+.dag-panel { background:white; border:1px solid var(--line); border-left:5px solid #98a2b3; border-radius:14px; margin-bottom:12px; overflow:hidden } .dag-panel.failure { border-left-color:var(--red) } .dag-panel.alert { border-left-color:#d92d20 } .dag-panel.ok { border-left-color:var(--green) } .dag-panel.paused { border-left-color:#d8a800 }
+.dag-panel>summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:minmax(220px,1fr) auto auto; gap:16px; align-items:center; padding:16px } .dag-panel>summary::-webkit-details-marker { display:none }
+.dag-name { display:flex; flex-direction:column; gap:4px; min-width:0 } .dag-name code { overflow-wrap:anywhere; font-weight:700; font-size:.98rem } .dag-facts { display:flex; gap:16px; color:var(--muted); font-size:.9rem } .dag-body { border-top:1px solid var(--line); padding:18px }
+.table-wrap { overflow:auto } table { width:100%; border-collapse:collapse; min-width:620px } th,td { text-align:left; padding:10px; border-bottom:1px solid var(--line); vertical-align:top } th { color:var(--muted); font-size:.84rem } code,pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace }
+.state { display:inline-flex; border-radius:999px; padding:3px 8px; font-size:.85rem } .good { color:var(--green) } .bad { color:var(--red) } .warn { color:var(--amber) }
+.failure-detail,.tasks-detail { border:1px solid var(--line); border-radius:10px; padding:11px 13px; margin:8px 0 } .failure-detail>summary,.tasks-detail>summary { cursor:pointer; font-weight:650 }
+details[hidden] { display:none } pre { max-height:520px; overflow:auto; background:#101828; color:#e4e7ec; padding:16px; border-radius:10px }
+@media(max-width:760px) { header { flex-direction:column } .dag-panel>summary { grid-template-columns:1fr auto } .dag-facts { grid-column:1/-1; order:3; flex-wrap:wrap } main { padding:18px 12px 40px } }
+</style></head><body><main>
+<header><div><h1>Обзор Airflow DAG</h1><div class="muted">Снимок: 2026-12-03T12:53:13.611061+00:00</div></div><span class="badge alert">alert</span></header>
+<section class="section"><h2>Состояние в целом</h2><div class="metric-grid">
+<div><span>Всего DAG</span><strong>8</strong></div><div><span>С alert</span><strong>6</strong></div>
+<div><span>DAG с недавними сбоями</span><strong>2</strong></div><div><span>Неуспешных запусков</span><strong>3</strong></div>
+<div><span>В норме</span><strong>1</strong></div><div><span>На паузе</span><strong>1</strong></div>
+</div></section>
+<section class="section"><h2>Компоненты Airflow</h2><div class="component-grid"><div><span>metadatabase</span><strong class="good">healthy</strong></div><div><span>scheduler</span><strong class="good">healthy</strong></div><div><span>dag_processor</span><strong class="good">healthy</strong></div></div></section>
+<section class="section"><div class="toolbar"><input id="dag-search" type="search" placeholder="Поиск по DAG, владельцу или тегу" aria-label="Поиск DAG">
+<button data-filter="all" aria-pressed="true">Все</button><button data-filter="failure" aria-pressed="false">Со сбоями</button><button data-filter="attention" aria-pressed="false">Требуют внимания</button><button data-filter="ok" aria-pressed="false">В норме</button><button data-filter="paused" aria-pressed="false">На паузе</button></div>
+<p class="muted">Показано DAG: <span id="visible-count">8</span></p></section>
+<section aria-label="DAG">
+    <details class="dag-panel failure" data-kind="failure" data-search="analytics_delta_versions airflow course delta history spark" open>
+      <summary>
+        <span class="dag-name"><code>analytics_delta_versions</code><small>—</small></span>
+        <span class="dag-facts"><span>2 сбоев</span><span>последний: success</span></span>
+        <span class="badge failure">есть сбои</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>success</strong></div>
+          <div><span>Длительность</span><strong>0.6 мин</strong></div>
+          <div><span>Последний успех</span><strong>37175.8 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>course, delta, history, spark</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td><code>data_stale</code></td><td>Последний успешный результат устарел</td></tr><tr><td><code>recent_run_failed</code></td><td>Среди недавних запусков была ошибка</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>manual__2026-11-07T17:16:48.441896+00:00</code></td><td><span class="state good">success</span></td><td>2026-11-07T17:16:48.501809Z</td><td>2026-11-07T17:17:25.830444Z</td><td>0.6</td></tr><tr><td><code>manual__2026-11-07T17:15:04.729164+00:00</code></td><td><span class="state bad">failed</span></td><td>2026-11-07T17:15:04.807043Z</td><td>2026-11-07T17:15:40.475149Z</td><td>0.6</td></tr><tr><td><code>manual__2026-11-07T17:12:57.401955+00:00</code></td><td><span class="state bad">failed</span></td><td>2026-11-07T17:12:58.451780Z</td><td>2026-11-07T17:13:31.923390Z</td><td>0.6</td></tr><tr><td><code>manual__2026-11-05T14:40:23.884194+00:00</code></td><td><span class="state good">success</span></td><td>2026-11-05T14:40:24.648228Z</td><td>2026-11-05T14:41:22.244515Z</td><td>1.0</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <details class="failure-detail"><summary><code>manual__2026-11-07T17:15:04.729164+00:00</code> · 2026-11-07T17:15:40.475149Z</summary><div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead><tbody><tr><td><code>analytics_delta_versions</code></td><td><span class="state bad">failed</span></td><td>0.6</td><td>1</td></tr></tbody></table></div></details><details class="failure-detail"><summary><code>manual__2026-11-07T17:12:57.401955+00:00</code> · 2026-11-07T17:13:31.923390Z</summary><div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead><tbody><tr><td><code>analytics_delta_versions</code></td><td><span class="state bad">failed</span></td><td>0.5</td><td>1</td></tr></tbody></table></div></details>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (1)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>analytics_delta_versions</code></td><td><span class="state good">success</span></td><td>0.6</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel failure" data-kind="failure" data-search="sakila_core_refresh airflow core course scheduled spark" open>
+      <summary>
+        <span class="dag-name"><code>sakila_core_refresh</code><small>0 4 * * *</small></span>
+        <span class="dag-facts"><span>1 сбоев</span><span>последний: running</span></span>
+        <span class="badge failure">есть сбои</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>running</strong></div>
+          <div><span>Длительность</span><strong>—</strong></div>
+          <div><span>Последний успех</span><strong>2.0 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>core, course, scheduled, spark</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td><code>recent_run_failed</code></td><td>Среди недавних запусков была ошибка</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>scheduled__2026-12-02T23:00:00+00:00</code></td><td><span class="state warn">running</span></td><td>2026-12-03T12:51:16.098510Z</td><td>—</td><td>—</td></tr><tr><td><code>scheduled__2026-12-01T23:00:00+00:00</code></td><td><span class="state good">success</span></td><td>2026-12-03T12:44:33.671751Z</td><td>2026-12-03T12:51:15.375601Z</td><td>6.7</td></tr><tr><td><code>scheduled__2026-11-30T23:00:00+00:00</code></td><td><span class="state good">success</span></td><td>2026-12-01T13:41:57.810290Z</td><td>2026-12-01T13:46:03.416739Z</td><td>4.1</td></tr><tr><td><code>scheduled__2026-11-26T23:00:00+00:00</code></td><td><span class="state good">success</span></td><td>2026-12-01T13:37:01.546603Z</td><td>2026-12-01T13:41:56.749422Z</td><td>4.9</td></tr><tr><td><code>scheduled__2026-11-25T23:00:00+00:00</code></td><td><span class="state bad">failed</span></td><td>2026-11-26T11:42:11.062266Z</td><td>2026-11-26T11:49:21.279370Z</td><td>7.2</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <details class="failure-detail"><summary><code>scheduled__2026-11-25T23:00:00+00:00</code> · 2026-11-26T11:49:21.279370Z</summary><div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead><tbody><tr><td><code>core_film</code></td><td><span class="state bad">failed</span></td><td>0.3</td><td>2</td></tr><tr><td><code>core_validate</code></td><td><span class="state bad">upstream_failed</span></td><td>0.0</td><td>0</td></tr><tr><td><code>log_core_refresh_failure</code></td><td><span class="state bad">failed</span></td><td>0.0</td><td>1</td></tr><tr><td><code>log_core_refresh_success</code></td><td><span class="state bad">upstream_failed</span></td><td>0.0</td><td>0</td></tr></tbody></table></div></details>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (18)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>core_actor</code></td><td><span class="state good">running</span></td><td>—</td><td>1</td></tr><tr><td><code>core_address</code></td><td><span class="state good">running</span></td><td>—</td><td>1</td></tr><tr><td><code>core_category</code></td><td><span class="state good">running</span></td><td>—</td><td>1</td></tr><tr><td><code>core_city</code></td><td><span class="state good">running</span></td><td>—</td><td>1</td></tr><tr><td><code>core_country</code></td><td><span class="state good">scheduled</span></td><td>—</td><td>1</td></tr><tr><td><code>core_customer</code></td><td><span class="state good">success</span></td><td>0.7</td><td>1</td></tr><tr><td><code>core_film</code></td><td><span class="state good">scheduled</span></td><td>—</td><td>1</td></tr><tr><td><code>core_film_actor</code></td><td><span class="state good">scheduled</span></td><td>—</td><td>1</td></tr><tr><td><code>core_inventory</code></td><td><span class="state good">success</span></td><td>0.7</td><td>1</td></tr><tr><td><code>core_language</code></td><td><span class="state good">scheduled</span></td><td>—</td><td>1</td></tr><tr><td><code>core_payment</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_rental</code></td><td><span class="state good">success</span></td><td>0.7</td><td>1</td></tr><tr><td><code>core_staff</code></td><td><span class="state good">scheduled</span></td><td>—</td><td>1</td></tr><tr><td><code>core_store</code></td><td><span class="state good">scheduled</span></td><td>—</td><td>1</td></tr><tr><td><code>core_validate</code></td><td><span class="state good">None</span></td><td>—</td><td>0</td></tr><tr><td><code>log_core_refresh_failure</code></td><td><span class="state good">None</span></td><td>—</td><td>0</td></tr><tr><td><code>log_core_refresh_success</code></td><td><span class="state good">None</span></td><td>—</td><td>0</td></tr><tr><td><code>raw_sakila</code></td><td><span class="state good">success</span></td><td>1.4</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel alert" data-kind="alert" data-search="dbt_clickhouse_pipeline airflow clickhouse course dbt" open>
+      <summary>
+        <span class="dag-name"><code>dbt_clickhouse_pipeline</code><small>—</small></span>
+        <span class="dag-facts"><span>0 сбоев</span><span>последний: success</span></span>
+        <span class="badge alert">требует внимания</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>success</strong></div>
+          <div><span>Длительность</span><strong>0.2 мин</strong></div>
+          <div><span>Последний успех</span><strong>51897.2 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>clickhouse, course, dbt</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td><code>data_stale</code></td><td>Последний успешный результат устарел</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>practice__dbt_clickhouse_pipeline__20261028T115546569Z</code></td><td><span class="state good">success</span></td><td>2026-10-28T11:55:50.783395Z</td><td>2026-10-28T11:55:59.924316Z</td><td>0.2</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <p class="muted">В выбранной истории ошибок нет.</p>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (2)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>dbt_build</code></td><td><span class="state good">success</span></td><td>0.1</td><td>1</td></tr><tr><td><code>dbt_debug</code></td><td><span class="state good">success</span></td><td>0.1</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel alert" data-kind="alert" data-search="sakila_lakehouse airflow course delta s3 sakila spark" open>
+      <summary>
+        <span class="dag-name"><code>sakila_lakehouse</code><small>—</small></span>
+        <span class="dag-facts"><span>0 сбоев</span><span>последний: success</span></span>
+        <span class="badge alert">требует внимания</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>success</strong></div>
+          <div><span>Длительность</span><strong>6.1 мин</strong></div>
+          <div><span>Последний успех</span><strong>51701.7 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>course, delta, s3, sakila, spark</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td><code>data_stale</code></td><td>Последний успешный результат устарел</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>manual__2026-10-28T15:05:30.888071+00:00</code></td><td><span class="state good">success</span></td><td>2026-10-28T15:05:31.202331Z</td><td>2026-10-28T15:11:34.325430Z</td><td>6.1</td></tr><tr><td><code>manual__2026-10-28T13:07:17.290041+00:00</code></td><td><span class="state good">success</span></td><td>2026-10-28T13:19:27.175894Z</td><td>2026-10-28T13:24:13.666973Z</td><td>4.8</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <p class="muted">В выбранной истории ошибок нет.</p>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (16)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>core_actor</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_address</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_category</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_city</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_country</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_customer</code></td><td><span class="state good">success</span></td><td>0.2</td><td>1</td></tr><tr><td><code>core_film</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_film_actor</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_inventory</code></td><td><span class="state good">success</span></td><td>0.2</td><td>1</td></tr><tr><td><code>core_language</code></td><td><span class="state good">success</span></td><td>0.2</td><td>1</td></tr><tr><td><code>core_payment</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_rental</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_staff</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_store</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr><tr><td><code>core_validate</code></td><td><span class="state good">success</span></td><td>0.8</td><td>1</td></tr><tr><td><code>raw_sakila</code></td><td><span class="state good">success</span></td><td>1.4</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel alert" data-kind="alert" data-search="spark_customer_core airflow core course delta spark" open>
+      <summary>
+        <span class="dag-name"><code>spark_customer_core</code><small>—</small></span>
+        <span class="dag-facts"><span>0 сбоев</span><span>последний: success</span></span>
+        <span class="badge alert">требует внимания</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>success</strong></div>
+          <div><span>Длительность</span><strong>0.3 мин</strong></div>
+          <div><span>Последний успех</span><strong>51897.1 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>core, course, delta, spark</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td><code>data_stale</code></td><td>Последний успешный результат устарел</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>practice__spark_customer_core__20261028T115546569Z</code></td><td><span class="state good">success</span></td><td>2026-10-28T11:55:48.669896Z</td><td>2026-10-28T11:56:09.412600Z</td><td>0.3</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <p class="muted">В выбранной истории ошибок нет.</p>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (1)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>load_customer_core</code></td><td><span class="state good">success</span></td><td>0.3</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel alert" data-kind="alert" data-search="spark_s3_write_test airflow course s3 spark test" open>
+      <summary>
+        <span class="dag-name"><code>spark_s3_write_test</code><small>—</small></span>
+        <span class="dag-facts"><span>0 сбоев</span><span>последний: success</span></span>
+        <span class="badge alert">требует внимания</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>success</strong></div>
+          <div><span>Длительность</span><strong>0.5 мин</strong></div>
+          <div><span>Последний успех</span><strong>51896.9 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>course, s3, spark, test</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td><code>data_stale</code></td><td>Последний успешный результат устарел</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>practice__spark_s3_write_test__20261028T115546569Z</code></td><td><span class="state good">success</span></td><td>2026-10-28T11:55:52.919262Z</td><td>2026-10-28T11:56:19.957972Z</td><td>0.5</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <p class="muted">В выбранной истории ошибок нет.</p>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (1)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>write_s3_test</code></td><td><span class="state good">success</span></td><td>0.4</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel paused" data-kind="paused" data-search="sakila_core_refresh_lightweight airflow core course lightweight scheduled">
+      <summary>
+        <span class="dag-name"><code>sakila_core_refresh_lightweight</code><small>0 4 * * *</small></span>
+        <span class="dag-facts"><span>0 сбоев</span><span>последний: —</span></span>
+        <span class="badge paused">на паузе</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>—</strong></div>
+          <div><span>Длительность</span><strong>—</strong></div>
+          <div><span>Последний успех</span><strong>—</strong></div>
+          <div><span>Пауза</span><strong>да</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>core, course, lightweight, scheduled</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td colspan="2" class="good">Активных предупреждений нет</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td colspan="5" class="muted">Запусков пока нет</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <p class="muted">В выбранной истории ошибок нет.</p>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (0)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td colspan="4" class="muted">Нет данных о задачах</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details>
+    <details class="dag-panel ok" data-kind="ok" data-search="datamart_rental_sales airflow clickhouse course dbt">
+      <summary>
+        <span class="dag-name"><code>datamart_rental_sales</code><small>Asset</small></span>
+        <span class="dag-facts"><span>0 сбоев</span><span>последний: success</span></span>
+        <span class="badge ok">норма</span>
+      </summary>
+      <div class="dag-body">
+        <div class="meta-grid">
+          <div><span>Последний запуск</span><strong>success</strong></div>
+          <div><span>Длительность</span><strong>0.5 мин</strong></div>
+          <div><span>Последний успех</span><strong>5.0 мин назад</strong></div>
+          <div><span>Пауза</span><strong>нет</strong></div>
+          <div><span>Владелец</span><strong>airflow</strong></div>
+          <div><span>Теги</span><strong>clickhouse, course, dbt</strong></div>
+        </div>
+        <h3>Выводы</h3>
+        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Что произошло</th></tr></thead>
+          <tbody><tr><td colspan="2" class="good">Активных предупреждений нет</td></tr></tbody></table></div>
+        <h3>Недавние запуски</h3>
+        <div class="table-wrap"><table><thead><tr><th>dag_run_id</th><th>Состояние</th><th>Начало</th><th>Конец</th><th>Минуты</th></tr></thead>
+          <tbody><tr><td><code>asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee</code></td><td><span class="state good">success</span></td><td>2026-12-03T12:47:42.733298Z</td><td>2026-12-03T12:48:13.456206Z</td><td>0.5</td></tr><tr><td><code>asset_triggered__2026-12-01T13:44:26.435733+00:00_uyBAObba</code></td><td><span class="state good">success</span></td><td>2026-12-01T13:44:26.649903Z</td><td>2026-12-01T13:44:50.422157Z</td><td>0.4</td></tr><tr><td><code>asset_triggered__2026-12-01T13:40:10.083840+00:00_5Sm6bdUP</code></td><td><span class="state good">success</span></td><td>2026-12-01T13:40:10.941443Z</td><td>2026-12-01T13:40:38.581760Z</td><td>0.5</td></tr><tr><td><code>asset_triggered__2026-11-24T09:11:40.751719+00:00_gmDtkwCd</code></td><td><span class="state good">success</span></td><td>2026-11-24T09:11:41.960518Z</td><td>2026-11-24T09:12:54.779230Z</td><td>1.2</td></tr><tr><td><code>scheduled__2026-11-24T00:00:00+00:00</code></td><td><span class="state good">success</span></td><td>2026-11-24T08:53:57.187983Z</td><td>2026-11-24T08:54:49.698391Z</td><td>0.9</td></tr></tbody></table></div>
+        <h3>Детализация сбоев</h3>
+        <p class="muted">В выбранной истории ошибок нет.</p>
+        <details class="tasks-detail"><summary>Задачи без failed/upstream_failed (6)</summary>
+          <div class="table-wrap"><table><thead><tr><th>task_id</th><th>Состояние</th><th>Минуты</th><th>Попытка</th></tr></thead>
+            <tbody><tr><td><code>dbt_debug</code></td><td><span class="state good">success</span></td><td>0.1</td><td>1</td></tr><tr><td><code>dbt_run</code></td><td><span class="state good">success</span></td><td>0.2</td><td>1</td></tr><tr><td><code>dbt_test</code></td><td><span class="state good">success</span></td><td>0.1</td><td>1</td></tr><tr><td><code>log_failure_to_external_system</code></td><td><span class="state good">skipped</span></td><td>0.0</td><td>0</td></tr><tr><td><code>log_success_to_external_system</code></td><td><span class="state good">success</span></td><td>0.0</td><td>1</td></tr><tr><td><code>show_processing_interval</code></td><td><span class="state good">success</span></td><td>0.0</td><td>1</td></tr></tbody></table></div>
+        </details>
+      </div>
+    </details></section>
+<section class="section"><details><summary>Полный снимок JSON</summary><pre>{
+  &quot;alerts&quot;: [],
+  &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+  &quot;components&quot;: {
+    &quot;dag_processor&quot;: &quot;healthy&quot;,
+    &quot;metadatabase&quot;: &quot;healthy&quot;,
+    &quot;scheduler&quot;: &quot;healthy&quot;
+  },
+  &quot;dags&quot;: [
+    {
+      &quot;alerts&quot;: [
+        {
+          &quot;code&quot;: &quot;data_stale&quot;
+        },
+        {
+          &quot;code&quot;: &quot;recent_run_failed&quot;,
+          &quot;count&quot;: 2
+        }
+      ],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;analytics_delta_versions&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:16:48.441896+00:00&quot;,
+        &quot;duration_minutes&quot;: 0.6,
+        &quot;end_date&quot;: &quot;2026-11-07T17:17:25.830444Z&quot;,
+        &quot;start_date&quot;: &quot;2026-11-07T17:16:48.501809Z&quot;,
+        &quot;state&quot;: &quot;success&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 37175.8,
+        &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:16:48.441896+00:00&quot;,
+        &quot;end_date&quot;: &quot;2026-11-07T17:17:25.830444Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:15:04.729164+00:00&quot;,
+          &quot;duration_minutes&quot;: 0.6,
+          &quot;end_date&quot;: &quot;2026-11-07T17:15:40.475149Z&quot;,
+          &quot;problem_task_ids&quot;: [
+            &quot;analytics_delta_versions&quot;
+          ],
+          &quot;problem_tasks&quot;: [
+            {
+              &quot;duration_minutes&quot;: 0.6,
+              &quot;state&quot;: &quot;failed&quot;,
+              &quot;task_id&quot;: &quot;analytics_delta_versions&quot;,
+              &quot;try_number&quot;: 1
+            }
+          ],
+          &quot;run_after&quot;: &quot;2026-11-07T17:15:04.729164Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-07T17:15:04.807043Z&quot;,
+          &quot;state&quot;: &quot;failed&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:12:57.401955+00:00&quot;,
+          &quot;duration_minutes&quot;: 0.6,
+          &quot;end_date&quot;: &quot;2026-11-07T17:13:31.923390Z&quot;,
+          &quot;problem_task_ids&quot;: [
+            &quot;analytics_delta_versions&quot;
+          ],
+          &quot;problem_tasks&quot;: [
+            {
+              &quot;duration_minutes&quot;: 0.5,
+              &quot;state&quot;: &quot;failed&quot;,
+              &quot;task_id&quot;: &quot;analytics_delta_versions&quot;,
+              &quot;try_number&quot;: 1
+            }
+          ],
+          &quot;run_after&quot;: &quot;2026-11-07T17:12:57.401955Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-07T17:12:58.451780Z&quot;,
+          &quot;state&quot;: &quot;failed&quot;
+        }
+      ],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:16:48.441896+00:00&quot;,
+          &quot;duration_minutes&quot;: 0.6,
+          &quot;end_date&quot;: &quot;2026-11-07T17:17:25.830444Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-07T17:16:48.441896Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-07T17:16:48.501809Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:15:04.729164+00:00&quot;,
+          &quot;duration_minutes&quot;: 0.6,
+          &quot;end_date&quot;: &quot;2026-11-07T17:15:40.475149Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-07T17:15:04.729164Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-07T17:15:04.807043Z&quot;,
+          &quot;state&quot;: &quot;failed&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-11-07T17:12:57.401955+00:00&quot;,
+          &quot;duration_minutes&quot;: 0.6,
+          &quot;end_date&quot;: &quot;2026-11-07T17:13:31.923390Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-07T17:12:57.401955Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-07T17:12:58.451780Z&quot;,
+          &quot;state&quot;: &quot;failed&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-11-05T14:40:23.884194+00:00&quot;,
+          &quot;duration_minutes&quot;: 1.0,
+          &quot;end_date&quot;: &quot;2026-11-05T14:41:22.244515Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-05T14:40:23.884194Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-05T14:40:24.648228Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;alert&quot;,
+      &quot;tags&quot;: [
+        &quot;course&quot;,
+        &quot;delta&quot;,
+        &quot;history&quot;,
+        &quot;spark&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: 0.6,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;analytics_delta_versions&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: null
+    },
+    {
+      &quot;alerts&quot;: [
+        {
+          &quot;code&quot;: &quot;recent_run_failed&quot;,
+          &quot;count&quot;: 1
+        }
+      ],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;sakila_core_refresh&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;scheduled__2026-12-02T23:00:00+00:00&quot;,
+        &quot;duration_minutes&quot;: null,
+        &quot;end_date&quot;: null,
+        &quot;start_date&quot;: &quot;2026-12-03T12:51:16.098510Z&quot;,
+        &quot;state&quot;: &quot;running&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 2.0,
+        &quot;dag_run_id&quot;: &quot;scheduled__2026-12-01T23:00:00+00:00&quot;,
+        &quot;end_date&quot;: &quot;2026-12-03T12:51:15.375601Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-11-25T23:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: 7.2,
+          &quot;end_date&quot;: &quot;2026-11-26T11:49:21.279370Z&quot;,
+          &quot;problem_task_ids&quot;: [
+            &quot;core_film&quot;,
+            &quot;core_validate&quot;,
+            &quot;log_core_refresh_failure&quot;,
+            &quot;log_core_refresh_success&quot;
+          ],
+          &quot;problem_tasks&quot;: [
+            {
+              &quot;duration_minutes&quot;: 0.3,
+              &quot;state&quot;: &quot;failed&quot;,
+              &quot;task_id&quot;: &quot;core_film&quot;,
+              &quot;try_number&quot;: 2
+            },
+            {
+              &quot;duration_minutes&quot;: 0.0,
+              &quot;state&quot;: &quot;upstream_failed&quot;,
+              &quot;task_id&quot;: &quot;core_validate&quot;,
+              &quot;try_number&quot;: 0
+            },
+            {
+              &quot;duration_minutes&quot;: 0.0,
+              &quot;state&quot;: &quot;failed&quot;,
+              &quot;task_id&quot;: &quot;log_core_refresh_failure&quot;,
+              &quot;try_number&quot;: 1
+            },
+            {
+              &quot;duration_minutes&quot;: 0.0,
+              &quot;state&quot;: &quot;upstream_failed&quot;,
+              &quot;task_id&quot;: &quot;log_core_refresh_success&quot;,
+              &quot;try_number&quot;: 0
+            }
+          ],
+          &quot;run_after&quot;: &quot;2026-11-25T23:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-26T11:42:11.062266Z&quot;,
+          &quot;state&quot;: &quot;failed&quot;
+        }
+      ],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-12-02T23:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: null,
+          &quot;end_date&quot;: null,
+          &quot;run_after&quot;: &quot;2026-12-02T23:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-03T12:51:16.098510Z&quot;,
+          &quot;state&quot;: &quot;running&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-12-01T23:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: 6.7,
+          &quot;end_date&quot;: &quot;2026-12-03T12:51:15.375601Z&quot;,
+          &quot;run_after&quot;: &quot;2026-12-01T23:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-03T12:44:33.671751Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-11-30T23:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: 4.1,
+          &quot;end_date&quot;: &quot;2026-12-01T13:46:03.416739Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-30T23:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-01T13:41:57.810290Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-11-26T23:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: 4.9,
+          &quot;end_date&quot;: &quot;2026-12-01T13:41:56.749422Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-26T23:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-01T13:37:01.546603Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-11-25T23:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: 7.2,
+          &quot;end_date&quot;: &quot;2026-11-26T11:49:21.279370Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-25T23:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-26T11:42:11.062266Z&quot;,
+          &quot;state&quot;: &quot;failed&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;alert&quot;,
+      &quot;tags&quot;: [
+        &quot;core&quot;,
+        &quot;course&quot;,
+        &quot;scheduled&quot;,
+        &quot;spark&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;running&quot;,
+          &quot;task_id&quot;: &quot;core_actor&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;running&quot;,
+          &quot;task_id&quot;: &quot;core_address&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;running&quot;,
+          &quot;task_id&quot;: &quot;core_category&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;running&quot;,
+          &quot;task_id&quot;: &quot;core_city&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;scheduled&quot;,
+          &quot;task_id&quot;: &quot;core_country&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.7,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_customer&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;scheduled&quot;,
+          &quot;task_id&quot;: &quot;core_film&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;scheduled&quot;,
+          &quot;task_id&quot;: &quot;core_film_actor&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.7,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_inventory&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;scheduled&quot;,
+          &quot;task_id&quot;: &quot;core_language&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_payment&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.7,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_rental&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;scheduled&quot;,
+          &quot;task_id&quot;: &quot;core_staff&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: &quot;scheduled&quot;,
+          &quot;task_id&quot;: &quot;core_store&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: null,
+          &quot;task_id&quot;: &quot;core_validate&quot;,
+          &quot;try_number&quot;: 0
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: null,
+          &quot;task_id&quot;: &quot;log_core_refresh_failure&quot;,
+          &quot;try_number&quot;: 0
+        },
+        {
+          &quot;duration_minutes&quot;: null,
+          &quot;state&quot;: null,
+          &quot;task_id&quot;: &quot;log_core_refresh_success&quot;,
+          &quot;try_number&quot;: 0
+        },
+        {
+          &quot;duration_minutes&quot;: 1.4,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;raw_sakila&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: &quot;0 4 * * *&quot;
+    },
+    {
+      &quot;alerts&quot;: [
+        {
+          &quot;code&quot;: &quot;data_stale&quot;
+        }
+      ],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;dbt_clickhouse_pipeline&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;practice__dbt_clickhouse_pipeline__20261028T115546569Z&quot;,
+        &quot;duration_minutes&quot;: 0.2,
+        &quot;end_date&quot;: &quot;2026-10-28T11:55:59.924316Z&quot;,
+        &quot;start_date&quot;: &quot;2026-10-28T11:55:50.783395Z&quot;,
+        &quot;state&quot;: &quot;success&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 51897.2,
+        &quot;dag_run_id&quot;: &quot;practice__dbt_clickhouse_pipeline__20261028T115546569Z&quot;,
+        &quot;end_date&quot;: &quot;2026-10-28T11:55:59.924316Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;practice__dbt_clickhouse_pipeline__20261028T115546569Z&quot;,
+          &quot;duration_minutes&quot;: 0.2,
+          &quot;end_date&quot;: &quot;2026-10-28T11:55:59.924316Z&quot;,
+          &quot;run_after&quot;: &quot;2026-10-28T11:55:49.925347Z&quot;,
+          &quot;start_date&quot;: &quot;2026-10-28T11:55:50.783395Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;alert&quot;,
+      &quot;tags&quot;: [
+        &quot;clickhouse&quot;,
+        &quot;course&quot;,
+        &quot;dbt&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: 0.1,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;dbt_build&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.1,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;dbt_debug&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: null
+    },
+    {
+      &quot;alerts&quot;: [
+        {
+          &quot;code&quot;: &quot;data_stale&quot;
+        }
+      ],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;sakila_lakehouse&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;manual__2026-10-28T15:05:30.888071+00:00&quot;,
+        &quot;duration_minutes&quot;: 6.1,
+        &quot;end_date&quot;: &quot;2026-10-28T15:11:34.325430Z&quot;,
+        &quot;start_date&quot;: &quot;2026-10-28T15:05:31.202331Z&quot;,
+        &quot;state&quot;: &quot;success&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 51701.7,
+        &quot;dag_run_id&quot;: &quot;manual__2026-10-28T15:05:30.888071+00:00&quot;,
+        &quot;end_date&quot;: &quot;2026-10-28T15:11:34.325430Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-10-28T15:05:30.888071+00:00&quot;,
+          &quot;duration_minutes&quot;: 6.1,
+          &quot;end_date&quot;: &quot;2026-10-28T15:11:34.325430Z&quot;,
+          &quot;run_after&quot;: &quot;2026-10-28T15:05:30.888071Z&quot;,
+          &quot;start_date&quot;: &quot;2026-10-28T15:05:31.202331Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;manual__2026-10-28T13:07:17.290041+00:00&quot;,
+          &quot;duration_minutes&quot;: 4.8,
+          &quot;end_date&quot;: &quot;2026-10-28T13:24:13.666973Z&quot;,
+          &quot;run_after&quot;: &quot;2026-10-28T13:07:17.290041Z&quot;,
+          &quot;start_date&quot;: &quot;2026-10-28T13:19:27.175894Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;alert&quot;,
+      &quot;tags&quot;: [
+        &quot;course&quot;,
+        &quot;delta&quot;,
+        &quot;s3&quot;,
+        &quot;sakila&quot;,
+        &quot;spark&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_actor&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_address&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_category&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_city&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_country&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.2,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_customer&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_film&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_film_actor&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.2,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_inventory&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.2,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_language&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_payment&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_rental&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_staff&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_store&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.8,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;core_validate&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 1.4,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;raw_sakila&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: null
+    },
+    {
+      &quot;alerts&quot;: [
+        {
+          &quot;code&quot;: &quot;data_stale&quot;
+        }
+      ],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;spark_customer_core&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;practice__spark_customer_core__20261028T115546569Z&quot;,
+        &quot;duration_minutes&quot;: 0.3,
+        &quot;end_date&quot;: &quot;2026-10-28T11:56:09.412600Z&quot;,
+        &quot;start_date&quot;: &quot;2026-10-28T11:55:48.669896Z&quot;,
+        &quot;state&quot;: &quot;success&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 51897.1,
+        &quot;dag_run_id&quot;: &quot;practice__spark_customer_core__20261028T115546569Z&quot;,
+        &quot;end_date&quot;: &quot;2026-10-28T11:56:09.412600Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;practice__spark_customer_core__20261028T115546569Z&quot;,
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;end_date&quot;: &quot;2026-10-28T11:56:09.412600Z&quot;,
+          &quot;run_after&quot;: &quot;2026-10-28T11:55:48.071582Z&quot;,
+          &quot;start_date&quot;: &quot;2026-10-28T11:55:48.669896Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;alert&quot;,
+      &quot;tags&quot;: [
+        &quot;core&quot;,
+        &quot;course&quot;,
+        &quot;delta&quot;,
+        &quot;spark&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: 0.3,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;load_customer_core&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: null
+    },
+    {
+      &quot;alerts&quot;: [
+        {
+          &quot;code&quot;: &quot;data_stale&quot;
+        }
+      ],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;spark_s3_write_test&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;practice__spark_s3_write_test__20261028T115546569Z&quot;,
+        &quot;duration_minutes&quot;: 0.5,
+        &quot;end_date&quot;: &quot;2026-10-28T11:56:19.957972Z&quot;,
+        &quot;start_date&quot;: &quot;2026-10-28T11:55:52.919262Z&quot;,
+        &quot;state&quot;: &quot;success&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 51896.9,
+        &quot;dag_run_id&quot;: &quot;practice__spark_s3_write_test__20261028T115546569Z&quot;,
+        &quot;end_date&quot;: &quot;2026-10-28T11:56:19.957972Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;practice__spark_s3_write_test__20261028T115546569Z&quot;,
+          &quot;duration_minutes&quot;: 0.5,
+          &quot;end_date&quot;: &quot;2026-10-28T11:56:19.957972Z&quot;,
+          &quot;run_after&quot;: &quot;2026-10-28T11:55:52.084504Z&quot;,
+          &quot;start_date&quot;: &quot;2026-10-28T11:55:52.919262Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;alert&quot;,
+      &quot;tags&quot;: [
+        &quot;course&quot;,
+        &quot;s3&quot;,
+        &quot;spark&quot;,
+        &quot;test&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: 0.4,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;write_s3_test&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: null
+    },
+    {
+      &quot;alerts&quot;: [],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;sakila_core_refresh_lightweight&quot;,
+      &quot;is_paused&quot;: true,
+      &quot;latest_run&quot;: null,
+      &quot;latest_successful_run&quot;: null,
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [],
+      &quot;recent_runs&quot;: [],
+      &quot;status&quot;: &quot;ok&quot;,
+      &quot;tags&quot;: [
+        &quot;core&quot;,
+        &quot;course&quot;,
+        &quot;lightweight&quot;,
+        &quot;scheduled&quot;
+      ],
+      &quot;tasks&quot;: [],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: &quot;0 4 * * *&quot;
+    },
+    {
+      &quot;alerts&quot;: [],
+      &quot;checked_at&quot;: &quot;2026-12-03T12:53:13.611061+00:00&quot;,
+      &quot;components&quot;: {
+        &quot;dag_processor&quot;: &quot;healthy&quot;,
+        &quot;metadatabase&quot;: &quot;healthy&quot;,
+        &quot;scheduler&quot;: &quot;healthy&quot;
+      },
+      &quot;dag_id&quot;: &quot;datamart_rental_sales&quot;,
+      &quot;is_paused&quot;: false,
+      &quot;latest_run&quot;: {
+        &quot;dag_run_id&quot;: &quot;asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee&quot;,
+        &quot;duration_minutes&quot;: 0.5,
+        &quot;end_date&quot;: &quot;2026-12-03T12:48:13.456206Z&quot;,
+        &quot;start_date&quot;: &quot;2026-12-03T12:47:42.733298Z&quot;,
+        &quot;state&quot;: &quot;success&quot;
+      },
+      &quot;latest_successful_run&quot;: {
+        &quot;age_minutes&quot;: 5.0,
+        &quot;dag_run_id&quot;: &quot;asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee&quot;,
+        &quot;end_date&quot;: &quot;2026-12-03T12:48:13.456206Z&quot;
+      },
+      &quot;owners&quot;: [
+        &quot;airflow&quot;
+      ],
+      &quot;problem_task_ids&quot;: [],
+      &quot;recent_failures&quot;: [],
+      &quot;recent_runs&quot;: [
+        {
+          &quot;dag_run_id&quot;: &quot;asset_triggered__2026-12-03T12:47:42.369154+00:00_PVF7Ctee&quot;,
+          &quot;duration_minutes&quot;: 0.5,
+          &quot;end_date&quot;: &quot;2026-12-03T12:48:13.456206Z&quot;,
+          &quot;run_after&quot;: &quot;2026-12-03T12:47:42.369154Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-03T12:47:42.733298Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;asset_triggered__2026-12-01T13:44:26.435733+00:00_uyBAObba&quot;,
+          &quot;duration_minutes&quot;: 0.4,
+          &quot;end_date&quot;: &quot;2026-12-01T13:44:50.422157Z&quot;,
+          &quot;run_after&quot;: &quot;2026-12-01T13:44:26.435733Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-01T13:44:26.649903Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;asset_triggered__2026-12-01T13:40:10.083840+00:00_5Sm6bdUP&quot;,
+          &quot;duration_minutes&quot;: 0.5,
+          &quot;end_date&quot;: &quot;2026-12-01T13:40:38.581760Z&quot;,
+          &quot;run_after&quot;: &quot;2026-12-01T13:40:10.083840Z&quot;,
+          &quot;start_date&quot;: &quot;2026-12-01T13:40:10.941443Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;asset_triggered__2026-11-24T09:11:40.751719+00:00_gmDtkwCd&quot;,
+          &quot;duration_minutes&quot;: 1.2,
+          &quot;end_date&quot;: &quot;2026-11-24T09:12:54.779230Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-24T09:11:40.751719Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-24T09:11:41.960518Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        },
+        {
+          &quot;dag_run_id&quot;: &quot;scheduled__2026-11-24T00:00:00+00:00&quot;,
+          &quot;duration_minutes&quot;: 0.9,
+          &quot;end_date&quot;: &quot;2026-11-24T08:54:49.698391Z&quot;,
+          &quot;run_after&quot;: &quot;2026-11-24T00:00:00Z&quot;,
+          &quot;start_date&quot;: &quot;2026-11-24T08:53:57.187983Z&quot;,
+          &quot;state&quot;: &quot;success&quot;
+        }
+      ],
+      &quot;status&quot;: &quot;ok&quot;,
+      &quot;tags&quot;: [
+        &quot;clickhouse&quot;,
+        &quot;course&quot;,
+        &quot;dbt&quot;
+      ],
+      &quot;tasks&quot;: [
+        {
+          &quot;duration_minutes&quot;: 0.1,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;dbt_debug&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.2,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;dbt_run&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.1,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;dbt_test&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.0,
+          &quot;state&quot;: &quot;skipped&quot;,
+          &quot;task_id&quot;: &quot;log_failure_to_external_system&quot;,
+          &quot;try_number&quot;: 0
+        },
+        {
+          &quot;duration_minutes&quot;: 0.0,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;log_success_to_external_system&quot;,
+          &quot;try_number&quot;: 1
+        },
+        {
+          &quot;duration_minutes&quot;: 0.0,
+          &quot;state&quot;: &quot;success&quot;,
+          &quot;task_id&quot;: &quot;show_processing_interval&quot;,
+          &quot;try_number&quot;: 1
+        }
+      ],
+      &quot;thresholds&quot;: {
+        &quot;freshness_minutes&quot;: 1500,
+        &quot;max_runtime_minutes&quot;: 60
+      },
+      &quot;timetable_summary&quot;: &quot;Asset&quot;
+    }
+  ],
+  &quot;status&quot;: &quot;alert&quot;,
+  &quot;summary&quot;: {
+    &quot;dags_with_alerts&quot;: 6,
+    &quot;dags_with_recent_failures&quot;: 2,
+    &quot;healthy_dags&quot;: 1,
+    &quot;paused_dags&quot;: 1,
+    &quot;recent_failed_runs&quot;: 3,
+    &quot;total_dags&quot;: 8
+  },
+  &quot;thresholds&quot;: {
+    &quot;freshness_minutes&quot;: 1500,
+    &quot;max_runtime_minutes&quot;: 60,
+    &quot;recent_run_limit&quot;: 5
+  }
+}</pre></details></section>
+</main><script>
+    (() => {
+      const panels = [...document.querySelectorAll('.dag-panel')];
+      const search = document.querySelector('#dag-search');
+      const buttons = [...document.querySelectorAll('[data-filter]')];
+      let filter = 'all';
+      function applyFilters() {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        panels.forEach((panel) => {
+          const kindMatches = filter === 'all' || panel.dataset.kind === filter ||
+            (filter === 'attention' && ['failure', 'alert'].includes(panel.dataset.kind));
+          const searchMatches = panel.dataset.search.includes(query);
+          panel.hidden = !(kindMatches && searchMatches);
+          if (!panel.hidden) visible += 1;
+        });
+        document.querySelector('#visible-count').textContent = visible;
+      }
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        filter = button.dataset.filter;
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        applyFilters();
+      }));
+      search.addEventListener('input', applyFilters);
+      applyFilters();
+    })();
+    </script></body></html>

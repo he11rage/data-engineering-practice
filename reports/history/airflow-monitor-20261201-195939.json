@@ -1,0 +1,148 @@
+{
+  "alerts": [],
+  "checked_at": "2026-12-01T14:59:39.537992+00:00",
+  "components": {
+    "dag_processor": "healthy",
+    "metadatabase": "healthy",
+    "scheduler": "healthy"
+  },
+  "dags": [
+    {
+      "alerts": [
+        {
+          "code": "data_stale"
+        }
+      ],
+      "checked_at": "2026-12-01T14:59:39.537992+00:00",
+      "components": {
+        "dag_processor": "healthy",
+        "metadatabase": "healthy",
+        "scheduler": "healthy"
+      },
+      "dag_id": "datamart_rental_sales",
+      "is_paused": false,
+      "latest_run": {
+        "dag_run_id": "asset_triggered__2026-12-01T13:44:26.435733+00:00_uyBAObba",
+        "duration_minutes": 0.4,
+        "end_date": "2026-12-01T13:44:50.422157Z",
+        "start_date": "2026-12-01T13:44:26.649903Z",
+        "state": "success"
+      },
+      "latest_successful_run": {
+        "age_minutes": 74.8,
+        "dag_run_id": "asset_triggered__2026-12-01T13:44:26.435733+00:00_uyBAObba",
+        "end_date": "2026-12-01T13:44:50.422157Z"
+      },
+      "owners": [
+        "airflow"
+      ],
+      "problem_task_ids": [],
+      "recent_failures": [],
+      "recent_runs": [
+        {
+          "dag_run_id": "asset_triggered__2026-12-01T13:44:26.435733+00:00_uyBAObba",
+          "duration_minutes": 0.4,
+          "end_date": "2026-12-01T13:44:50.422157Z",
+          "run_after": "2026-12-01T13:44:26.435733Z",
+          "start_date": "2026-12-01T13:44:26.649903Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "asset_triggered__2026-12-01T13:40:10.083840+00:00_5Sm6bdUP",
+          "duration_minutes": 0.5,
+          "end_date": "2026-12-01T13:40:38.581760Z",
+          "run_after": "2026-12-01T13:40:10.083840Z",
+          "start_date": "2026-12-01T13:40:10.941443Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "asset_triggered__2026-11-24T09:11:40.751719+00:00_gmDtkwCd",
+          "duration_minutes": 1.2,
+          "end_date": "2026-11-24T09:12:54.779230Z",
+          "run_after": "2026-11-24T09:11:40.751719Z",
+          "start_date": "2026-11-24T09:11:41.960518Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "scheduled__2026-11-24T00:00:00+00:00",
+          "duration_minutes": 0.9,
+          "end_date": "2026-11-24T08:54:49.698391Z",
+          "run_after": "2026-11-24T00:00:00Z",
+          "start_date": "2026-11-24T08:53:57.187983Z",
+          "state": "success"
+        },
+        {
+          "dag_run_id": "scheduled__2026-11-19T00:00:00+00:00",
+          "duration_minutes": 0.7,
+          "end_date": "2026-11-19T14:25:03.776746Z",
+          "run_after": "2026-11-19T00:00:00Z",
+          "start_date": "2026-11-19T14:24:21.399333Z",
+          "state": "success"
+        }
+      ],
+      "status": "alert",
+      "tags": [
+        "clickhouse",
+        "course",
+        "dbt"
+      ],
+      "tasks": [
+        {
+          "duration_minutes": 0.1,
+          "state": "success",
+          "task_id": "dbt_debug",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.2,
+          "state": "success",
+          "task_id": "dbt_run",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.1,
+          "state": "success",
+          "task_id": "dbt_test",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.0,
+          "state": "skipped",
+          "task_id": "log_failure_to_external_system",
+          "try_number": 0
+        },
+        {
+          "duration_minutes": 0.0,
+          "state": "success",
+          "task_id": "log_success_to_external_system",
+          "try_number": 1
+        },
+        {
+          "duration_minutes": 0.0,
+          "state": "success",
+          "task_id": "show_processing_interval",
+          "try_number": 1
+        }
+      ],
+      "thresholds": {
+        "freshness_minutes": 1,
+        "max_runtime_minutes": 60
+      },
+      "timetable_summary": "Asset"
+    }
+  ],
+  "status": "alert",
+  "summary": {
+    "dags_with_alerts": 1,
+    "dags_with_recent_failures": 0,
+    "healthy_dags": 0,
+    "paused_dags": 0,
+    "recent_failed_runs": 0,
+    "total_dags": 1
+  },
+  "thresholds": {
+    "freshness_minutes": 1,
+    "max_runtime_minutes": 60,
+    "recent_run_limit": 5
+  }
+}
